@@ -117,6 +117,10 @@ Odebere aplikaci, její nastavení i povolení, a pokud aplikace vypnula Univerz
 
 Angličtina a čeština už tu jsou. Všechny texty jsou v [`Sources/Strings.swift`](Sources/Strings.swift), takže nový jazyk je jeden krátký pull request.
 
+## Mohlo by se ti hodit i toto
+
+**[Finder Address Bar](https://github.com/Thominho/finder-address-bar/blob/main/README.cs.md)** přidá do Finderu adresní řádek, do kterého můžeš psát, jako v Průzkumníku Windows. Napíšeš nebo vložíš cestu, stiskneš Enter a jsi tam.
+
 ---
 
 Jestli ti to ušetřilo jednu cestu na špatný Mac, dej ⭐, ať to najde i někdo další.

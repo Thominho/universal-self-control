@@ -115,6 +115,10 @@ It removes the app, its settings and its permission, and turns Universal Control
 
 English and Czech are in. Every word lives in [`Sources/Strings.swift`](Sources/Strings.swift), so a new language is one short pull request.
 
+## You might also find this useful
+
+**[Finder Address Bar](https://github.com/Thominho/finder-address-bar)** gives Finder an address bar you can type into, like in Windows Explorer. Type or paste a path, press Enter, and you're there.
+
 ---
 
 If it saved you one trip to the wrong Mac, give it a ⭐ so the next person finds it.
