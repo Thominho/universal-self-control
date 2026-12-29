@@ -27,14 +27,22 @@ Universal Control is magic, right up to the moment you overshoot a close button 
 
 ## Install
 
-<!-- download -->
-Build it yourself in a few seconds. You need Apple's command line tools (`xcode-select --install`).
+**[Download the app](https://github.com/Thominho/universal-self-control/releases/latest)**, unzip it, drag it to Applications and open it. It is signed and notarized by Apple, for Apple silicon and Intel.
+
+<details>
+<summary><b>Or build it yourself</b> in a few seconds</summary>
+
+You need Apple's command line tools (`xcode-select --install`).
 
 ```bash
 git clone https://github.com/Thominho/universal-self-control.git
 cd universal-self-control
 ./install.sh
 ```
+
+A home-made build has to be allowed in Accessibility again after every update, because macOS trusts only that exact build. The download doesn't have this problem.
+
+</details>
 
 Then:
 
@@ -78,7 +86,6 @@ They go off again only once the *shared* mouse moves. Nothing survives a restart
 
 - **Tested on** one setup so far: an Apple silicon MacBook Pro with macOS 26.6, an external display and a Mac mini. It should run on macOS 13 and later, Intel included, but nobody has confirmed that yet. *Other Mac only* is the least tested mode. [Tell us how it went](https://github.com/Thominho/universal-self-control/issues).
 - It uses private macOS functions for the trackpad, so a macOS update may break that mode. It also means it can't be in the App Store.
-- If you build it yourself, macOS asks for Accessibility again after every update, because it trusts that exact build only.
 
 <details>
 <summary><b>Something isn't right?</b></summary>
@@ -95,6 +102,8 @@ They go off again only once the *shared* mouse moves. Nothing survives a restart
 </details>
 
 ## Uninstall
+
+Untick **Open at login**, quit the app from its menu and move it to the Trash. Or let the script from this repository do it:
 
 ```bash
 ./uninstall.sh

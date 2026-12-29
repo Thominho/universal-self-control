@@ -27,14 +27,22 @@ Univerzální ovládání je kouzelné přesně do chvíle, kdy přejedeš kří
 
 ## Instalace
 
-<!-- download -->
-Aplikaci si během pár vteřin sestavíš. Potřebuješ nástroje pro příkazový řádek od Applu (`xcode-select --install`).
+**[Stáhni si aplikaci](https://github.com/Thominho/universal-self-control/releases/latest)**, rozbal ji, přetáhni do Aplikací a otevři. Je podepsaná a ověřená Applem, pro čipy Apple i Intel.
+
+<details>
+<summary><b>Nebo si ji sestav</b> během pár vteřin</summary>
+
+Potřebuješ nástroje pro příkazový řádek od Applu (`xcode-select --install`).
 
 ```bash
 git clone https://github.com/Thominho/universal-self-control.git
 cd universal-self-control
 ./install.sh --lang cs
 ```
+
+Vlastní sestavení musíš po každé aktualizaci znovu povolit ve Zpřístupnění, protože macOS věří jen té jedné konkrétní verzi. Stažená aplikace tohle nepotřebuje.
+
+</details>
 
 Potom:
 
@@ -44,7 +52,7 @@ Potom:
 
 Máš druhý Mac nahoře nebo dole? Strany, které se mají hlídat, vybereš v **Hlídané okraje**. Levá a pravá jsou zapnuté předem.
 
-Aplikace je po instalaci anglicky. Češtinu zapne `--lang cs` nebo nabídka **Language**.
+Aplikace je po instalaci anglicky. Češtinu zapneš v nabídce **Language**, nebo při sestavení přes `--lang cs`.
 
 ## Co nebylo vidět na první pohled
 
@@ -80,7 +88,6 @@ Znovu se vypnou, až pohneš *sdílenou* myší. Restart nic z toho nepřežije 
 
 - **Vyzkoušené** je to zatím na jedné sestavě: MacBook Pro s čipem Apple a macOS 26.6, externí monitor a Mac mini. Mělo by to běžet na macOS 13 a novějším včetně Intelu, ale to ještě nikdo nepotvrdil. Nejméně vyzkoušený je režim *Jen druhý Mac*. [Napiš, jak to dopadlo](https://github.com/Thominho/universal-self-control/issues).
 - Na trackpad používá neveřejné funkce macOS, takže tenhle režim může aktualizace systému rozbít. Ze stejného důvodu nemůže být v App Storu.
-- Když si aplikaci sestavíš, macOS si po každé aktualizaci řekne o Zpřístupnění znovu, protože věří jen té jedné konkrétní verzi.
 
 <details>
 <summary><b>Něco nefunguje?</b></summary>
@@ -97,6 +104,8 @@ Znovu se vypnou, až pohneš *sdílenou* myší. Restart nic z toho nepřežije 
 </details>
 
 ## Odinstalace
+
+Zruš zaškrtnutí **Spouštět při přihlášení**, aplikaci v její nabídce ukonči a přesuň do koše. Nebo to nech na skriptu z tohoto repozitáře:
 
 ```bash
 ./uninstall.sh
