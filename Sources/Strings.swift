@@ -12,7 +12,7 @@ enum Language: String, CaseIterable {
 
 enum Text: CaseIterable {
   case title, free, here, solo, away, builtInOff, builtInWaiting, emergency
-  case needsPermission, edges, left, right, top, bottom, language, openAtLogin, quit
+  case needsPermission, reverseWheel, keyboard, swapKeys, onBuiltIn, onShared, altTab, altTabOff, altTabCmd, altTabCtrl, edges, left, right, top, bottom, language, openAtLogin, updates, updateAuto, updateNow, upToDate, updated, updateFailed, cancel, quit
 
   func text(in language: Language) -> String {
     let (en, cs): (String, String)
@@ -26,6 +26,15 @@ enum Text: CaseIterable {
     case .builtInWaiting: (en, cs) = ("Move the shared mouse to turn them off", "Vypnou se, až pohneš sdílenou myší")
     case .emergency: (en, cs) = ("Need them back? Lock the screen", "Potřebuješ je zpátky? Zamkni obrazovku")
     case .needsPermission: (en, cs) = ("Not working yet: allow Accessibility…", "Zatím nefunguje: povolit Zpřístupnění…")
+    case .reverseWheel: (en, cs) = ("Reverse the mouse wheel", "Obrátit kolečko myši")
+    case .keyboard: (en, cs) = ("Keyboard", "Klávesnice")
+    case .swapKeys: (en, cs) = ("Swap Ctrl and Cmd", "Prohodit Ctrl a Cmd")
+    case .onBuiltIn: (en, cs) = ("On the built-in keyboard", "Na vestavěné klávesnici")
+    case .onShared: (en, cs) = ("On the shared keyboard", "Na sdílené klávesnici")
+    case .altTab: (en, cs) = ("Alt+Tab", "Alt+Tab")
+    case .altTabOff: (en, cs) = ("Leave it alone", "Neměnit")
+    case .altTabCmd: (en, cs) = ("Switches apps, like ⌘Tab", "Přepíná aplikace jako ⌘Tab")
+    case .altTabCtrl: (en, cs) = ("Opens the AltTab app (⌃Tab)", "Otevře aplikaci AltTab (⌃Tab)")
     case .edges: (en, cs) = ("Guarded edges", "Hlídané okraje")
     case .left: (en, cs) = ("Left", "Vlevo")
     case .right: (en, cs) = ("Right", "Vpravo")
@@ -33,6 +42,13 @@ enum Text: CaseIterable {
     case .bottom: (en, cs) = ("Bottom", "Dole")
     case .language: (en, cs) = ("Language", "Jazyk")
     case .openAtLogin: (en, cs) = ("Open at login", "Spouštět při přihlášení")
+    case .updates: (en, cs) = ("Updates", "Aktualizace")
+    case .updateAuto: (en, cs) = ("Update automatically", "Aktualizovat automaticky")
+    case .updateNow: (en, cs) = ("Check now…", "Zkontrolovat teď…")
+    case .upToDate: (en, cs) = ("You have the latest version.", "Máš nejnovější verzi.")
+    case .updated: (en, cs) = ("Updated. The app will restart now.", "Aktualizováno. Aplikace se teď spustí znovu.")
+    case .updateFailed: (en, cs) = ("The update didn't work. Open the download page?", "Aktualizace se nepovedla. Otevřít stránku ke stažení?")
+    case .cancel: (en, cs) = ("Cancel", "Zrušit")
     case .quit: (en, cs) = ("Quit", "Ukončit")
     }
     return language == .cs ? cs : en

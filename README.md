@@ -52,6 +52,18 @@ Then:
 
 Is the other Mac above or below? Choose the sides to guard under **Guarded edges**. Left and right are on by default.
 
+## One app instead of four
+
+A keyboard and mouse made for a PC bring a few more small annoyances, and each usually needs its own app or script. They are all in the same menu. Everything is off until you turn it on, so pick only what you want:
+
+| Option | What it does |
+|---|---|
+| **Reverse the mouse wheel** | The wheel gets its own direction and the trackpad keeps natural scrolling. A Magic Mouse scrolls like a trackpad, so it stays as it is. |
+| **Keyboard → Swap Ctrl and Cmd** | Ctrl+C and Ctrl+V work the way PC hands expect. Separately for the built-in and the shared keyboard, because keys from the other Mac may already arrive swapped. |
+| **Keyboard → Alt+Tab** | Switches apps like ⌘Tab, or opens the [AltTab](https://alt-tab-macos.netlify.app) app if you use it. |
+
+Already using another app for the same thing? Turn it off there first, or the two will cancel each other out.
+
 ## The part that wasn't obvious
 
 **Why not just block the trackpad's events?** That was the first version. It looked perfect: nothing moved, nothing typed. And one touch still threw the shared mouse back to the other Mac.
@@ -76,15 +88,24 @@ Only in that one mode, and it is built to give it back. The built-in keyboard an
 
 They go off again only once the *shared* mouse moves. Nothing survives a restart, and the power button is never touched.
 
+## Updates
+
+The download keeps itself current. When a new release comes out here, the app fetches it, installs it and restarts once nobody has touched the keyboard or mouse for half a minute. Your settings and the Accessibility permission stay.
+
+It installs only a newer version of this app that is signed by the same developer and notarized by Apple. Turn it off or check right away under **Updates** in the menu.
+
+- **Version 1.0.0** can't update itself yet. [Download the current one](https://github.com/Thominho/universal-self-control/releases/latest) once, and from then on it's automatic.
+- **Built from source?** Run `git pull && ./install.sh`. The app never replaces your own build.
+
 ## Privacy
 
-- **No network code.** No analytics, no update checks.
-- **It never sees a keystroke.** The app listens to mouse movement only. Keys are turned off, not read.
+- **One question to GitHub, nothing else.** The app asks GitHub which release is the latest: when it starts and every six hours. It sends nothing about you or your Mac, though GitHub sees your IP address, like when you open its website. Untick **Updates → Update automatically** and it stays offline. No analytics.
+- **It doesn't read what you type.** Out of the box the app listens to mouse movement only, and the built-in keys are turned off, not read. If you turn on **Alt+Tab**, key presses do pass through the app: it looks for Alt and Tab, hands everything else on and stores nothing. The code is in [`Sources/AltTab.swift`](Sources/AltTab.swift).
 - It is small enough to read over a coffee. Please do: [`Sources`](Sources).
 
 ## Good to know
 
-- **Tested on** one setup so far: an Apple silicon MacBook Pro with macOS 26.6, an external display and a Mac mini. It should run on macOS 13 and later, Intel included, but nobody has confirmed that yet. *Other Mac only* is the least tested mode. [Tell us how it went](https://github.com/Thominho/universal-self-control/issues).
+- **Tested on** one setup so far: an Apple silicon MacBook Pro with macOS 26.6, an external display and a Mac mini. It should run on macOS 13 and later, Intel included, but nobody has confirmed that yet. *Other Mac only* is the least tested mode, and nobody has tried *Swap Ctrl and Cmd* on a real keyboard yet. [Tell us how it went](https://github.com/Thominho/universal-self-control/issues).
 - It uses private macOS functions for the trackpad, so a macOS update may break that mode. It also means it can't be in the App Store.
 
 <details>
@@ -109,7 +130,7 @@ Untick **Open at login**, quit the app from its menu and move it to the Trash. O
 ./uninstall.sh
 ```
 
-It removes the app, its settings and its permission, and turns Universal Control back on if the app had turned it off.
+It removes the app, its settings and its permission, puts Ctrl and Cmd back, and turns Universal Control back on if the app had turned it off.
 
 ## Add your language
 

@@ -21,7 +21,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   func applicationDidFinishLaunching(_ n: Notification) {
     if hasBuiltIn { startHelper() }
-    allowed = Fence.prepare()
+    allowed = Fence.prepare(); Wheel.apply(); AltTab.apply(); CtrlCmd.start(); Updater.start()
     NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { _ in Fence.loadDisplays() }
     item.autosaveName = "main"; menu.delegate = self; item.menu = menu
     select(Mode.current == .solo && !hasBuiltIn ? .here : Mode.current)
@@ -36,7 +36,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   private func select(_ m: Mode) {
     Mode.current = m
     Fence.set(active: m.fence)
-    if m.fence && !allowed { askPermission() }
+    askIfNeeded()
     let name = "\(Text.title.localized): \(m.label.localized)"
     let image = NSImage(systemSymbolName: m.symbol, accessibilityDescription: name); image?.isTemplate = true
     item.button?.image = image; item.button?.toolTip = name
@@ -44,6 +44,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     log.notice("mode: \(m.rawValue, privacy: .public)")
   }
 
+  private var needsPermission: Bool { !allowed && (Mode.current.fence || Wheel.reversed || AltTab.chosen != .off) }
+  private func askIfNeeded() { if needsPermission { askPermission() } }
   /// A running process may not notice that it was allowed, so a fresh one checks, then we start over.
   private func askPermission() {
     _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
@@ -66,7 +68,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     menu.removeAllItems()
     add(menu, Text.title.localized)
     for m in Mode.allCases where m != .solo || hasBuiltIn { add(menu, m.label.localized, #selector(pickMode), on: m == mode, value: m.rawValue) }
-    if mode.fence && !allowed {
+    if needsPermission {
       menu.addItem(.separator()); add(menu, Text.needsPermission.localized, #selector(openSettings))
     } else if mode == .solo {
       CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication)
@@ -74,9 +76,22 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
       add(menu, (BuiltIn.isOff ? Text.builtInOff : .builtInWaiting).localized); add(menu, Text.emergency.localized)
     }
     menu.addItem(.separator())
+    add(menu, Text.reverseWheel.localized, #selector(toggleWheel), on: Wheel.reversed)
+    submenu(Text.keyboard.localized) { m in
+      add(m, Text.swapKeys.localized)
+      for k in CtrlCmd.allCases where k != .builtIn || hasBuiltIn { add(m, k.label.localized, #selector(toggleSwap), on: CtrlCmd.chosen.contains(k), value: k.rawValue) }
+      m.addItem(.separator()); add(m, Text.altTab.localized)
+      for t in AltTab.allCases { add(m, t.label.localized, #selector(pickAltTab), on: t == AltTab.chosen, value: t.rawValue) }
+    }
     submenu(Text.edges.localized) { m in for e in Edge.allCases { add(m, e.label.localized, #selector(toggleEdge), on: Fence.edges.contains(e), value: e.rawValue) } }
     submenu(Text.language.localized) { m in for l in Language.allCases { add(m, l.name, #selector(pickLanguage), on: l == .current, value: l.rawValue) } }
     add(menu, Text.openAtLogin.localized, #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
+    if Updater.canUpdate {
+      submenu(Text.updates.localized) { m in
+        add(m, "Universal Self-Control \(Updater.version)")
+        add(m, Text.updateAuto.localized, #selector(toggleUpdates), on: Updater.automatic); add(m, Text.updateNow.localized, #selector(updateNow))
+      }
+    }
     add(menu, Text.quit.localized, #selector(quit))
   }
   @objc private func pickMode(_ s: NSMenuItem) { (s.representedObject as? String).flatMap(Mode.init).map(select) }
@@ -87,11 +102,32 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     guard let e = (s.representedObject as? String).flatMap(Edge.init) else { return }
     Fence.edges.formSymmetricDifference([e]); Edge.guarded = Fence.edges
   }
+  @objc private func toggleWheel() {
+    Wheel.reversed.toggle(); Wheel.apply(); askIfNeeded()
+  }
+  @objc private func toggleSwap(_ s: NSMenuItem) { (s.representedObject as? String).flatMap(CtrlCmd.init).map(CtrlCmd.toggle) }
+  @objc private func pickAltTab(_ s: NSMenuItem) {
+    (s.representedObject as? String).flatMap(AltTab.init).map { AltTab.chosen = $0 }; AltTab.apply(); askIfNeeded()
+  }
+  @objc private func toggleUpdates() { Updater.automatic.toggle(); if Updater.automatic { Updater.look() } }
+  @objc private func updateNow() {
+    Updater.look { result in
+      let alert = NSAlert(); var failed = false
+      switch result {
+      case .success(nil): alert.messageText = Text.upToDate.localized; alert.informativeText = Updater.version
+      case let .success(new?): alert.messageText = Text.updated.localized; alert.informativeText = new
+      case let .failure(error): failed = true; alert.messageText = Text.updateFailed.localized; alert.informativeText = String(describing: error).prefix(200) + ""
+      }
+      alert.addButton(withTitle: "OK"); if failed { alert.addButton(withTitle: Text.cancel.localized) }
+      NSApp.activate(ignoringOtherApps: true)
+      if alert.runModal() == .alertFirstButtonReturn && failed { NSWorkspace.shared.open(URL(string: "https://github.com/Thominho/universal-self-control/releases/latest")!) }
+    }
+  }
   @objc private func toggleLogin() {
     let me = SMAppService.mainApp
     do { if me.status == .enabled { try me.unregister() } else { try me.register() } } catch { log.error("login item: \(error.localizedDescription, privacy: .public)") }
     if me.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
   }
   @objc private func openSettings() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!) }
-  @objc private func quit() { UniversalControl.set(disabled: false); exit(0) }   // the helper notices and puts the built-in devices back
+  @objc private func quit() { UniversalControl.set(disabled: false); CtrlCmd.undo(); exit(0) }   // the helper notices and puts the built-in devices back
 }

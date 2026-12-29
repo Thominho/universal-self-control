@@ -5,7 +5,7 @@ ID="io.github.thominho.universal-self-control"
 NAME="Universal Self-Control"
 SHOWN="$(defaults read "$ID" language 2>/dev/null || echo en)"
 RUNNING="$NAME.app/Contents/MacOS/universal-self-control"
-for d in "$HOME/Applications" /Applications; do [ -x "$d/$RUNNING" ] && "$d/$RUNNING" --forget-login; done
+for d in "$HOME/Applications" /Applications; do [ -x "$d/$RUNNING" ] && "$d/$RUNNING" --clean-up; done
 
 pkill -f "$RUNNING" 2>/dev/null
 # The helper turns the built-in keyboard and trackpad back on before it ends.

@@ -54,6 +54,18 @@ Máš druhý Mac nahoře nebo dole? Strany, které se mají hlídat, vybereš v 
 
 Aplikace je po instalaci anglicky. Češtinu zapneš v nabídce **Language**, nebo při sestavení přes `--lang cs`.
 
+## Jedna aplikace místo čtyř
+
+Klávesnice a myš k PC s sebou na Macu nesou pár dalších drobných otrav a na každou bývá zvláštní aplikace nebo skript. Tady jsou všechny v jedné nabídce. Dokud si něco nezapneš, je to vypnuté, takže si vyber jen to, co chceš:
+
+| Volba | Co dělá |
+|---|---|
+| **Obrátit kolečko myši** | Kolečko má vlastní směr a trackpad posouvá dál přirozeně. Magic Mouse se posouvá jako trackpad, takže se nezmění. |
+| **Klávesnice → Prohodit Ctrl a Cmd** | Ctrl+C a Ctrl+V fungují tak, jak to znáš z PC. Zvlášť pro vestavěnou a sdílenou klávesnici, protože z druhého Macu můžou klávesy přicházet už prohozené. |
+| **Klávesnice → Alt+Tab** | Přepíná aplikace jako ⌘Tab, nebo otevře aplikaci [AltTab](https://alt-tab-macos.netlify.app), pokud ji používáš. |
+
+Řešíš už něco z toho jinou aplikací? Nejdřív to v ní vypni, jinak se obě navzájem vyruší.
+
 ## Co nebylo vidět na první pohled
 
 **Proč prostě nezahodit události z trackpadu?** Přesně to dělala první verze. Vypadala dokonale: nic se nehýbalo, nic se nepsalo. A jeden dotek stejně vrátil sdílenou myš na druhý Mac.
@@ -78,15 +90,24 @@ Jen v tom jednom režimu a s tím, že ti ji zase vrátí. Klávesnice a trackpa
 
 Znovu se vypnou, až pohneš *sdílenou* myší. Restart nic z toho nepřežije a zapínacího tlačítka se aplikace nikdy nedotkne.
 
+## Aktualizace
+
+Stažená aplikace se udržuje aktuální sama. Když tu vyjde nová verze, stáhne ji, nainstaluje a spustí se znovu, jakmile na klávesnici ani myš půl minuty nikdo nesáhne. Nastavení i povolení ve Zpřístupnění zůstanou.
+
+Nainstaluje jen novější verzi téhle aplikace, kterou podepsal stejný vývojář a schválil Apple. Vypnout to nebo zkontrolovat hned můžeš v nabídce **Aktualizace**.
+
+- **Verze 1.0.0** se ještě sama aktualizovat neumí. Jednou si [stáhni aktuální](https://github.com/Thominho/universal-self-control/releases/latest) a dál už to půjde samo.
+- **Sestavuješ si ji ze zdrojového kódu?** Spusť `git pull && ./install.sh`. Vlastní sestavení aplikace nikdy nepřepíše.
+
 ## Soukromí
 
-- **Žádná síť.** Žádná analytika, žádné zjišťování aktualizací.
-- **Nikdy nevidí, co píšeš.** Aplikace sleduje jen pohyb myši. Klávesy vypíná, nečte je.
+- **Jediný dotaz na GitHub, nic víc.** Aplikace se ho po spuštění a pak každých šest hodin zeptá, která verze je nejnovější. O tobě ani o tvém Macu nic neposílá, GitHub jen vidí tvou IP adresu, stejně jako když otevřeš jeho stránku. Když zrušíš **Aktualizace → Aktualizovat automaticky**, na síť nesahá vůbec. Žádná analytika.
+- **Nečte, co píšeš.** Po instalaci aplikace sleduje jen pohyb myši a klávesy MacBooku vypíná, nečte je. Když si zapneš **Alt+Tab**, stisky kláves přes aplikaci procházejí: hledá v nich Alt a Tab, všechno ostatní pošle dál a nic neukládá. Kód je v [`Sources/AltTab.swift`](Sources/AltTab.swift).
 - Kód přečteš u jedné kávy. A klidně to udělej: [`Sources`](Sources).
 
 ## Dobré vědět
 
-- **Vyzkoušené** je to zatím na jedné sestavě: MacBook Pro s čipem Apple a macOS 26.6, externí monitor a Mac mini. Mělo by to běžet na macOS 13 a novějším včetně Intelu, ale to ještě nikdo nepotvrdil. Nejméně vyzkoušený je režim *Jen druhý Mac*. [Napiš, jak to dopadlo](https://github.com/Thominho/universal-self-control/issues).
+- **Vyzkoušené** je to zatím na jedné sestavě: MacBook Pro s čipem Apple a macOS 26.6, externí monitor a Mac mini. Mělo by to běžet na macOS 13 a novějším včetně Intelu, ale to ještě nikdo nepotvrdil. Nejméně vyzkoušený je režim *Jen druhý Mac* a *Prohodit Ctrl a Cmd* ještě nikdo nezkusil na skutečné klávesnici. [Napiš, jak to dopadlo](https://github.com/Thominho/universal-self-control/issues).
 - Na trackpad používá neveřejné funkce macOS, takže tenhle režim může aktualizace systému rozbít. Ze stejného důvodu nemůže být v App Storu.
 
 <details>
@@ -111,7 +132,7 @@ Zruš zaškrtnutí **Spouštět při přihlášení**, aplikaci v její nabídce
 ./uninstall.sh
 ```
 
-Odebere aplikaci, její nastavení i povolení, a pokud aplikace vypnula Univerzální ovládání, zase ho zapne.
+Odebere aplikaci, její nastavení i povolení, vrátí Ctrl a Cmd na místo, a pokud aplikace vypnula Univerzální ovládání, zase ho zapne.
 
 ## Přidej svůj jazyk
 

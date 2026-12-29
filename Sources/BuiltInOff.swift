@@ -51,15 +51,11 @@ enum BuiltIn {
   static var exists: Bool { keyboard != nil }
 
   // MARK: keyboard
-  private static func setKeys(_ m: KeyMap.Pairs) -> Bool {
-    guard let keyboard, let match = try? JSONSerialization.data(withJSONObject: ["PrimaryUsagePage": 1, "PrimaryUsage": 6, "Product": product(keyboard)]) else { return false }
-    return run("/usr/bin/hidutil", ["property", "--matching", String(data: match, encoding: .utf8)!, "--set", KeyMap.json(m)]) == 0
-  }
+  private static func setKeys(_ m: KeyMap.Pairs) -> Bool { keyboard.map { KeyMap.set(m, on: $0) } ?? false }
   /// Remembers the user's own key mapping so that it comes back exactly as it was.
   private static func rememberKeys() {
-    let own = keyboard.flatMap { IOHIDServiceClientCopyProperty($0, "UserKeyMapping" as CFString) as? KeyMap.Pairs }
-    let global = IOHIDEventSystemClientCopyProperty(hid, "UserKeyMapping" as CFString) as? KeyMap.Pairs
-    guard let current = [own, global].compactMap({ $0 }).first(where: { !$0.isEmpty }) else { UserDefaults.standard.removeObject(forKey: "savedKeyMapping"); return }
+    guard let keyboard else { return }
+    let current = KeyMap.current(of: keyboard)
     if !KeyMap.isNothing(current) { UserDefaults.standard.set(current, forKey: "savedKeyMapping") }
   }
 
