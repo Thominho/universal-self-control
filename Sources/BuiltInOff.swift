@@ -1,0 +1,188 @@
+// Turns the built-in keyboard and trackpad off at the driver level.
+//
+// Dropping their events in an event tap is not enough: Universal Control watches the devices
+// further down, and a single touch there sends the shared keyboard and mouse back to the other
+// Mac. So the trackpad's gesture parser is switched off, and every key is mapped to nothing in the
+// keyboard's own filter, which runs before the Universal Control one.
+//
+// Runs as a child process of the app. Nothing here survives a restart of the Mac.
+import Cocoa
+import IOKit.hid
+
+/// Decides when the built-in devices are off. When in doubt, they stay on.
+struct BuiltInGuard {
+  static let idleLimit = 900.0
+  private var armed = false
+  mutating func shouldBlock(solo: Bool, sharedPresent: Bool, locked: Bool, sharedUsed: Bool, idle: Double) -> Bool {
+    if !solo || !sharedPresent || locked { armed = false; return false }
+    if sharedUsed { armed = true } else if idle > BuiltInGuard.idleLimit { armed = false }
+    return armed
+  }
+  mutating func reset() { armed = false }
+}
+
+enum KeyMap {
+  typealias Pairs = [[String: NSNumber]]
+  static let source = "HIDKeyboardModifierMappingSrc", target = "HIDKeyboardModifierMappingDst"
+  /// Every key except the power and lock buttons, mapped to nothing.
+  static let nothing: Pairs = {
+    let keyboard = (1...0xE7).filter { $0 != 0x66 }.map { 0x7_0000_0000 | $0 }
+    let media = (1...0x2A0).filter { ![0x30, 0x40, 0x19E].contains($0) }.map { 0xC_0000_0000 | $0 }
+    let apple = (1...0x3F).map { 0xFF01_0000_0000 | $0 } + (1...0x1F).map { 0xFF_0000_0000 | $0 } + [0x1_0000_009B]
+    return (keyboard + media + apple).map { [source: NSNumber(value: $0), target: 0] }
+  }()
+  static func isNothing(_ m: Pairs) -> Bool { m.count > 500 && m.allSatisfy { $0[target] == 0 } }
+  static func json(_ m: Pairs) -> String {
+    let data = try? JSONSerialization.data(withJSONObject: ["UserKeyMapping": m])
+    return data.flatMap { String(data: $0, encoding: .utf8) } ?? #"{"UserKeyMapping":[]}"#
+  }
+}
+
+enum BuiltIn {
+  static func services() -> [IOHIDServiceClient] {
+    (IOHIDEventSystemClientCopyServices(hid) as? [IOHIDServiceClient]) ?? []
+  }
+  static func product(_ s: IOHIDServiceClient) -> String { IOHIDServiceClientCopyProperty(s, "Product" as CFString) as? String ?? "" }
+  static let hid = IOHIDEventSystemClientCreateSimpleClient(kCFAllocatorDefault)
+  static var keyboard: IOHIDServiceClient? {
+    services().first { product($0).contains("Internal Keyboard") && IOHIDServiceClientConformsTo($0, 1, 6) != 0 }
+  }
+  /// False on a desktop Mac, where there is nothing to turn off.
+  static var exists: Bool { keyboard != nil }
+
+  // MARK: keyboard
+  private static func setKeys(_ m: KeyMap.Pairs) -> Bool {
+    guard let keyboard, let match = try? JSONSerialization.data(withJSONObject: ["PrimaryUsagePage": 1, "PrimaryUsage": 6, "Product": product(keyboard)]) else { return false }
+    return run("/usr/bin/hidutil", ["property", "--matching", String(data: match, encoding: .utf8)!, "--set", KeyMap.json(m)]) == 0
+  }
+  /// Remembers the user's own key mapping so that it comes back exactly as it was.
+  private static func rememberKeys() {
+    let own = keyboard.flatMap { IOHIDServiceClientCopyProperty($0, "UserKeyMapping" as CFString) as? KeyMap.Pairs }
+    let global = IOHIDEventSystemClientCopyProperty(hid, "UserKeyMapping" as CFString) as? KeyMap.Pairs
+    guard let current = [own, global].compactMap({ $0 }).first(where: { !$0.isEmpty }) else { UserDefaults.standard.removeObject(forKey: "savedKeyMapping"); return }
+    if !KeyMap.isNothing(current) { UserDefaults.standard.set(current, forKey: "savedKeyMapping") }
+  }
+
+  // MARK: trackpad
+  private typealias Device = UnsafeMutableRawPointer
+  private static let framework = dlopen("/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport", RTLD_NOW)
+  private static func symbol<T>(_ name: String, _ type: T.Type) -> T? { dlsym(framework, name).map { unsafeBitCast($0, to: type) } }
+  private static let create = symbol("MTDeviceCreateDefault", (@convention(c) () -> Device?).self)
+  private static let isBuiltIn = symbol("MTDeviceIsBuiltIn", (@convention(c) (Device) -> Bool).self)
+  private static let setParser = symbol("MTDeviceSetParserEnabled", (@convention(c) (Device, Bool) -> Int32).self)
+  private static let getParser = symbol("MTDeviceGetParserEnabled", (@convention(c) (Device, UnsafeMutablePointer<Bool>) -> Int32).self)
+  private static var device: Device?
+  static var trackpadEnabled: Bool? {
+    for _ in 0..<2 {
+      if device == nil, let d = create?(), isBuiltIn?(d) == true { device = d }
+      var on = true
+      if let device, getParser?(device, &on) == 0 { return on }
+      device = nil   // stale after sleep, look it up again
+    }
+    return nil
+  }
+  private static func setTrackpad(_ on: Bool) -> Bool {
+    guard let current = trackpadEnabled, let device else { return false }
+    return current == on || (setParser?(device, on) == 0 && trackpadEnabled == on)
+  }
+
+  // MARK: both
+  static var isOff: Bool { UserDefaults.standard.bool(forKey: "builtInOff") }
+  static func turnOff() {
+    if !isOff { rememberKeys() }
+    UserDefaults.standard.set(true, forKey: "builtInOff"); CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication)
+    // Without the permission macOS accepts the mapping but ignores it, so report what really happens.
+    let keys = setKeys(KeyMap.nothing) && IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted, pad = setTrackpad(false)
+    log.notice("built-in OFF, keyboard: \(keys, privacy: .public), trackpad: \(pad, privacy: .public)")
+  }
+  static func turnOn(_ why: String) {
+    guard isOff else { return }
+    let saved = UserDefaults.standard.array(forKey: "savedKeyMapping") as? KeyMap.Pairs ?? []
+    let keys = setKeys(saved), pad = setTrackpad(true)
+    if keys && pad { UserDefaults.standard.set(false, forKey: "builtInOff"); CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication) }
+    log.notice("built-in on (\(why, privacy: .public)), keyboard: \(keys, privacy: .public), trackpad: \(pad, privacy: .public)")
+  }
+  /// The system may bring either of them back by itself, for example after the lid was closed.
+  static func keepOff(refreshKeys: Bool) {
+    if trackpadEnabled != false { _ = setTrackpad(false) }
+    if refreshKeys { _ = setKeys(KeyMap.nothing) }
+  }
+}
+
+/// The child process: turns the devices off and on as the situation changes.
+enum BuiltInHelper {
+  private static var state = BuiltInGuard(), used = false, off = false, refreshed = 0.0
+  private static var shared = Set<UInt64>(), sharedPresent = false, sources: [DispatchSourceProtocol] = []
+  private static let copyHID = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGEventCopyIOHIDEvent").map { unsafeBitCast($0, to: (@convention(c) (CGEvent) -> Unmanaged<AnyObject>?).self) }
+  private static let senderID = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "IOHIDEventGetSenderID").map { unsafeBitCast($0, to: (@convention(c) (AnyObject) -> UInt64).self) }
+
+  /// Universal Control shows the other Mac's devices as services whose names start with "V-".
+  private static func scan() {
+    var ids = Set<UInt64>(), keyboard = false, pointer = false
+    for s in BuiltIn.services() {
+      let name = BuiltIn.product(s)
+      guard name.hasPrefix("V-"), !name.contains("Automouse") else { continue }
+      if let id = (IOHIDServiceClientGetRegistryID(s) as? NSNumber)?.uint64Value { ids.insert(id) }
+      if IOHIDServiceClientConformsTo(s, 1, 6) != 0 { keyboard = true }
+      if IOHIDServiceClientConformsTo(s, 1, 2) != 0 { pointer = true }
+    }
+    shared = ids; sharedPresent = keyboard && pointer
+  }
+  private static var locked: Bool { (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false }
+  /// Never cut in while something is held down, or it would stay "pressed".
+  private static var somethingHeld: Bool {
+    (0..<128).contains { $0 != 57 && CGEventSource.keyState(.hidSystemState, key: $0) }
+      || [CGMouseButton.left, .right, .center].contains { CGEventSource.buttonState(.hidSystemState, button: $0) }
+  }
+  private static func evaluate() {
+    CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication)
+    let idle = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!)
+    let solo = Mode.current == .solo, locked = locked
+    let block = state.shouldBlock(solo: solo, sharedPresent: sharedPresent, locked: locked, sharedUsed: used, idle: idle)
+    used = false
+    let now = ProcessInfo.processInfo.systemUptime
+    if block, !off {
+      if somethingHeld { used = true; return }
+      BuiltIn.turnOff(); off = true; refreshed = now
+    } else if !block, off {
+      BuiltIn.turnOn(!solo ? "mode changed" : locked ? "screen locked" : !sharedPresent ? "shared devices gone" : "idle"); off = false
+    } else if off {
+      let due = now - refreshed > 60; if due { refreshed = now }
+      BuiltIn.keepOff(refreshKeys: due)
+    } else if BuiltIn.isOff { BuiltIn.turnOn("retry") }
+  }
+  private static func reset(_ why: String) {
+    state.reset(); used = false
+    if off { BuiltIn.turnOn(why); off = false }
+  }
+  private static func finish(_ why: String) -> Never { BuiltIn.turnOn(why); exit(0) }
+
+  static func main() -> Never {
+    // One at a time: a new helper waits until the old one has put everything back.
+    let lock = open(NSString(string: "~/Library/Caches/\(bundleID).lock").expandingTildeInPath, O_CREAT | O_RDWR, 0o600)
+    flock(lock, LOCK_EX)
+    let parent = getppid(); if parent == 1 { exit(0) }
+    let app = NSApplication.shared; app.setActivationPolicy(.prohibited)
+    for s in [SIGTERM, SIGINT, SIGHUP] {
+      signal(s, SIG_IGN)
+      let source = DispatchSource.makeSignalSource(signal: s, queue: .main)
+      source.setEventHandler { finish("stopped") }; source.resume(); sources.append(source)
+    }
+    let gone = DispatchSource.makeProcessSource(identifier: parent, eventMask: .exit, queue: .main)
+    gone.setEventHandler { finish("app quit") }; gone.resume(); sources.append(gone)
+
+    BuiltIn.turnOn("start")   // in case the last run was killed
+    scan()
+    NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .leftMouseUp, .scrollWheel]) { e in
+      guard !used, let c = e.cgEvent, let h = copyHID?(c)?.takeRetainedValue(), let id = senderID?(h), shared.contains(id) else { return }
+      used = true; if !off { evaluate() }
+    }
+    let workspace = NSWorkspace.shared.notificationCenter
+    for n in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification, NSWorkspace.sessionDidResignActiveNotification] {
+      workspace.addObserver(forName: n, object: nil, queue: .main) { _ in reset("wake or user switch") }
+    }
+    DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { _ in reset("screen locked") }
+    Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in scan(); evaluate() }
+    app.run(); exit(0)
+  }
+}

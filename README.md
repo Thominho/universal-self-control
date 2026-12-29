@@ -1,0 +1,113 @@
+<p align="center"><img src="assets/hero.svg" alt="The cursor slips to the other Mac without the app and stops at the edge with it" width="860"></p>
+
+<p align="center">
+  <b>English</b> · <a href="README.cs.md">Čeština</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-13%2B-000?logo=apple" alt="macOS 13 or later">
+  <img src="https://img.shields.io/badge/Swift-no%20dependencies-F05138?logo=swift&logoColor=white" alt="Swift, no dependencies">
+  <img src="https://img.shields.io/badge/license-MIT-3fb950" alt="MIT license">
+</p>
+
+# Your cursor has no self-control. Now it does.
+
+**A macOS menu bar app that keeps your Universal Control keyboard and mouse on the Mac you choose.**
+
+Universal Control is magic, right up to the moment you overshoot a close button and your mouse is on **the other Mac**. Then you bump the trackpad, and your keyboard leaves too.
+
+**Universal Self-Control** is a tiny switch for that. Pick a Mac, and your keyboard and mouse stay there.
+
+| Mode | What it does |
+|---|---|
+| ↔️ **Roam freely** | Plain Universal Control. |
+| 🔒 **This Mac only** | The cursor stops just short of the edge, so it can't slip over. Touching the MacBook's own trackpad or keys still sends it back, which is what the next mode is for. |
+| 🔇 **This Mac only, built-in keyboard and trackpad off** | The same, and your MacBook's own keyboard and trackpad go dead. Rest your hands, a book or a cat on it. |
+| 👋 **Other Mac only** | Turns Universal Control off on this Mac until you switch back. |
+
+## Install
+
+<!-- download -->
+Build it yourself in a few seconds. You need Apple's command line tools (`xcode-select --install`).
+
+```bash
+git clone https://github.com/Thominho/universal-self-control.git
+cd universal-self-control
+./install.sh
+```
+
+Then:
+
+1. Click the arrows in the menu bar and pick **This Mac only**.
+2. Allow **Accessibility** when macOS asks. That is what lets an app stop a cursor.
+3. Like it? Tick **Open at login** in the same menu.
+
+Is the other Mac above or below? Choose the sides to guard under **Guarded edges**. Left and right are on by default.
+
+## The part that wasn't obvious
+
+**Why not just block the trackpad's events?** That was the first version. It looked perfect: nothing moved, nothing typed. And one touch still threw the shared mouse back to the other Mac.
+
+Universal Control doesn't listen where apps listen. It sits further down, right behind each device, and any touch of a built-in one means "the human is here now, give control back". By the time an app can drop the event, the decision has been made.
+
+So this app goes below it:
+
+- **Trackpad:** its gesture parser is switched off, and the driver reports it as disabled.
+- **Keyboard:** every key is mapped to nothing in the keyboard's own filter, which runs *before* the Universal Control one. Your existing `hidutil` mapping is remembered and put back.
+- **Cursor:** the hand-off is triggered by a strip 1 point wide. The fence keeps the cursor 4 points away from it.
+
+## "Wait, you turn off my keyboard?"
+
+Only in that one mode, and it is built to give it back. The built-in keyboard and trackpad return when:
+
+- you pick another mode or quit the app,
+- you lock the screen, or the Mac wakes up,
+- the shared keyboard and mouse disconnect,
+- nothing is touched for 15 minutes,
+- the app crashes, because a separate helper process notices.
+
+They go off again only once the *shared* mouse moves. Nothing survives a restart, and the power button is never touched.
+
+## Privacy
+
+- **No network code.** No analytics, no update checks.
+- **It never sees a keystroke.** The app listens to mouse movement only. Keys are turned off, not read.
+- It is small enough to read over a coffee. Please do: [`Sources`](Sources).
+
+## Good to know
+
+- **Tested on** one setup so far: an Apple silicon MacBook Pro with macOS 26.6, an external display and a Mac mini. It should run on macOS 13 and later, Intel included, but nobody has confirmed that yet. *Other Mac only* is the least tested mode. [Tell us how it went](https://github.com/Thominho/universal-self-control/issues).
+- It uses private macOS functions for the trackpad, so a macOS update may break that mode. It also means it can't be in the App Store.
+- If you build it yourself, macOS asks for Accessibility again after every update, because it trusts that exact build only.
+
+<details>
+<summary><b>Something isn't right?</b></summary>
+
+- **The cursor still escapes.** Check that the side facing the other Mac is ticked under *Guarded edges*, and that the menu doesn't say *Not working yet: allow Accessibility*.
+- **Accessibility is on but nothing happens.** Remove the app from the list with the minus button, then pick the mode again.
+- **The built-in keyboard didn't come back.** Lock the screen. If that doesn't help, restart: the setting doesn't survive it.
+- **See what it is doing:**
+
+```bash
+/usr/bin/log stream --predicate 'subsystem == "io.github.thominho.universal-self-control"'
+```
+
+</details>
+
+## Uninstall
+
+```bash
+./uninstall.sh
+```
+
+It removes the app, its settings and its permission, and turns Universal Control back on if the app had turned it off.
+
+## Add your language
+
+English and Czech are in. Every word lives in [`Sources/Strings.swift`](Sources/Strings.swift), so a new language is one short pull request.
+
+---
+
+If it saved you one trip to the wrong Mac, give it a ⭐ so the next person finds it.
+
+<sub>MIT license. Not affiliated with Apple. Universal Control, Mac and macOS are trademarks of Apple Inc.</sub>
