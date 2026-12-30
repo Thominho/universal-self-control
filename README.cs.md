@@ -84,7 +84,7 @@ Jen v tom jednom režimu a s tím, že ti ji zase vrátí. Klávesnice a trackpa
 
 - vybereš jiný režim nebo aplikaci ukončíš,
 - zamkneš obrazovku nebo se Mac probudí,
-- se sdílená klávesnice a myš odpojí,
+- se sdílená myš odpojí,
 - 15 minut na nic nesáhneš,
 - aplikace spadne, protože si toho všimne samostatný pomocný proces.
 

@@ -82,7 +82,7 @@ Only in that one mode, and it is built to give it back. The built-in keyboard an
 
 - you pick another mode or quit the app,
 - you lock the screen, or the Mac wakes up,
-- the shared keyboard and mouse disconnect,
+- the shared mouse disconnects,
 - nothing is touched for 15 minutes,
 - the app crashes, because a separate helper process notices.
 

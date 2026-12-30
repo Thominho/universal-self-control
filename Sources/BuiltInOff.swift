@@ -111,11 +111,13 @@ enum BuiltIn {
 /// The child process: turns the devices off and on as the situation changes.
 enum BuiltInHelper {
   private static var state = BuiltInGuard(), used = false, off = false, refreshed = 0.0
-  private static var shared = Set<UInt64>(), sharedPresent = false, sources: [DispatchSourceProtocol] = []
+  private static var shared = Set<UInt64>(), sharedPresent = false, sharedKeyboard = false, sources: [DispatchSourceProtocol] = []
   private static let copyHID = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGEventCopyIOHIDEvent").map { unsafeBitCast($0, to: (@convention(c) (CGEvent) -> Unmanaged<AnyObject>?).self) }
   private static let senderID = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "IOHIDEventGetSenderID").map { unsafeBitCast($0, to: (@convention(c) (AnyObject) -> UInt64).self) }
 
   /// Universal Control shows the other Mac's devices as services whose names start with "V-".
+  /// The mouse is enough: the keyboard always comes along with it, but its service may appear much later,
+  /// after a restart of the Mac even minutes after the mouse.
   private static func scan() {
     BuiltIn.refresh()
     var ids = Set<UInt64>(), keyboard = false, pointer = false
@@ -126,9 +128,8 @@ enum BuiltInHelper {
       if IOHIDServiceClientConformsTo(s, 1, 6) != 0 { keyboard = true }
       if IOHIDServiceClientConformsTo(s, 1, 2) != 0 { pointer = true }
     }
-    let present = keyboard && pointer
-    if present != sharedPresent { log.notice("shared keyboard and mouse \(present ? "connected" : "gone", privacy: .public)") }
-    shared = ids; sharedPresent = present
+    if pointer != sharedPresent || keyboard != sharedKeyboard { log.notice("shared mouse: \(pointer, privacy: .public), keyboard: \(keyboard, privacy: .public)") }
+    shared = ids; sharedPresent = pointer; sharedKeyboard = keyboard
   }
   private static var locked: Bool { (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false }
   /// Never cut in while something is held down, or it would stay "pressed".
