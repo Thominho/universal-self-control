@@ -43,7 +43,10 @@ enum BuiltIn {
     (IOHIDEventSystemClientCopyServices(hid) as? [IOHIDServiceClient]) ?? []
   }
   static func product(_ s: IOHIDServiceClient) -> String { IOHIDServiceClientCopyProperty(s, "Product" as CFString) as? String ?? "" }
-  static let hid = IOHIDEventSystemClientCreateSimpleClient(kCFAllocatorDefault)
+  private(set) static var hid = IOHIDEventSystemClientCreateSimpleClient(kCFAllocatorDefault)
+  /// A client never learns about devices that connect later, and the shared ones always do: after a restart of the
+  /// Mac, after sleep, whenever the other Mac comes back. Call this before looking for them, always from one thread.
+  static func refresh() { hid = IOHIDEventSystemClientCreateSimpleClient(kCFAllocatorDefault) }
   static var keyboard: IOHIDServiceClient? {
     services().first { product($0).contains("Internal Keyboard") && IOHIDServiceClientConformsTo($0, 1, 6) != 0 }
   }
@@ -114,6 +117,7 @@ enum BuiltInHelper {
 
   /// Universal Control shows the other Mac's devices as services whose names start with "V-".
   private static func scan() {
+    BuiltIn.refresh()
     var ids = Set<UInt64>(), keyboard = false, pointer = false
     for s in BuiltIn.services() {
       let name = BuiltIn.product(s)
@@ -122,7 +126,9 @@ enum BuiltInHelper {
       if IOHIDServiceClientConformsTo(s, 1, 6) != 0 { keyboard = true }
       if IOHIDServiceClientConformsTo(s, 1, 2) != 0 { pointer = true }
     }
-    shared = ids; sharedPresent = keyboard && pointer
+    let present = keyboard && pointer
+    if present != sharedPresent { log.notice("shared keyboard and mouse \(present ? "connected" : "gone", privacy: .public)") }
+    shared = ids; sharedPresent = present
   }
   private static var locked: Bool { (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false }
   /// Never cut in while something is held down, or it would stay "pressed".
@@ -178,7 +184,11 @@ enum BuiltInHelper {
       workspace.addObserver(forName: n, object: nil, queue: .main) { _ in reset("wake or user switch") }
     }
     DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { _ in reset("screen locked") }
-    Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in scan(); evaluate() }
+    var seconds = 0
+    Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+      seconds += 1; if Mode.current == .solo && seconds % 2 == 0 { scan() }
+      evaluate()
+    }
     app.run(); exit(0)
   }
 }

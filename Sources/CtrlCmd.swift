@@ -45,7 +45,7 @@ enum CtrlCmd: String, CaseIterable {
   static func toggle(_ which: CtrlCmd) {
     chosen.formSymmetricDifference([which])
     let on = chosen.contains(which)
-    queue.async { which.set(on); log.notice("Ctrl and Cmd swapped on \(which.rawValue, privacy: .public): \(on, privacy: .public)") }
+    queue.async { BuiltIn.refresh(); which.set(on); log.notice("Ctrl and Cmd swapped on \(which.rawValue, privacy: .public): \(on, privacy: .public)") }
     start()
   }
   /// The mapping belongs to a connected keyboard, so watch for new ones. Twice, because a fresh one may not listen yet.
@@ -55,6 +55,7 @@ enum CtrlCmd: String, CaseIterable {
     func check() {
       let which = chosen
       queue.async {
+        BuiltIn.refresh()
         for w in which {
           let ids = w.keyboards.compactMap { (IOHIDServiceClientGetRegistryID($0) as? NSNumber)?.uint64Value }
           guard ids.contains(where: { done[$0, default: 0] < 2 }) else { continue }
@@ -64,5 +65,5 @@ enum CtrlCmd: String, CaseIterable {
     }
     check(); timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in check() }
   }
-  static func undo() { for w in chosen { w.set(false) } }
+  static func undo() { queue.sync { BuiltIn.refresh(); for w in chosen { w.set(false) } } }
 }
