@@ -52,17 +52,34 @@ Then:
 
 Is the other Mac above or below? Choose the sides to guard under **Guarded edges**. Left and right are on by default.
 
-## One app instead of four
+## One app instead of five
 
-A keyboard and mouse made for a PC bring a few more small annoyances, and each usually needs its own app or script. They are all in the same menu. Everything is off until you turn it on, so pick only what you want:
+A desk with two Macs and a keyboard made for a PC brings a few more small annoyances, and each usually needs its own app or script. They are all in the same menu. Everything is off until you turn it on, so pick only what you want:
 
 | Option | What it does |
 |---|---|
 | **Reverse the mouse wheel** | The wheel gets its own direction and the trackpad keeps natural scrolling. A Magic Mouse scrolls like a trackpad, so it stays as it is. |
 | **Keyboard → Swap Ctrl and Cmd** | Ctrl+C and Ctrl+V work the way PC hands expect. Separately for the built-in and the shared keyboard, because keys from the other Mac may already arrive swapped. |
 | **Keyboard → Alt+Tab** | Switches apps like ⌘Tab, or opens the [AltTab](https://alt-tab-macos.netlify.app) app if you use it. |
+| **Sound → Another Mac…** | Plays this Mac's sound on the other one, so [one pair of headphones](#one-pair-of-headphones-two-macs) serves both. |
 
 Already using another app for the same thing? Turn it off there first, or the two will cancel each other out.
+
+## One pair of headphones, two Macs
+
+Your headphones are plugged into one Mac and you want to hear the other. AirPlay can do that. But the moment a Mac starts receiving AirPlay, macOS throws it out of Universal Control, and your shared keyboard and mouse are gone.
+
+So this app sends the sound itself. Install it on both Macs, then:
+
+1. On the Mac **with the headphones**, turn on **Sound → Let my other Mac play here**. It shows a pairing code.
+2. On the **other** one, pick **Sound → Another Mac…**, choose the first Mac and enter the code. Allow **System Audio Recording** and **Local Network** when macOS asks.
+
+From then on, it is one click in the same menu. Good to know:
+
+- You hear both Macs at once, and each keeps its own volume keys.
+- If the other Mac stops answering, the sound comes back to this one after ten seconds.
+- There is a delay of 0.1 to 0.3 seconds, depending on your network. Fine for music. In videos you may notice it, and games are better without it.
+- The Mac that sends needs macOS 14.2 or later.
 
 ## The part that wasn't obvious
 
@@ -99,13 +116,14 @@ It installs only a newer version of this app that is signed by the same develope
 
 ## Privacy
 
-- **One question to GitHub, nothing else.** The app asks GitHub which release is the latest: when it starts and every six hours. It sends nothing about you or your Mac, though GitHub sees your IP address, like when you open its website. Untick **Updates → Update automatically** and it stays offline. No analytics.
+- **One question to GitHub, and nothing else goes to the internet.** The app asks GitHub which release is the latest: when it starts and every six hours. It sends nothing about you or your Mac, though GitHub sees your IP address, like when you open its website. Untick **Updates → Update automatically** and it never does. No analytics.
+- **Sound stays between your Macs.** Only if you turn it on, it goes straight from one to the other over your local network, encrypted with the pairing code. Nothing is stored. macOS calls it *recording* because that is the only way to get hold of the sound.
 - **It doesn't read what you type.** Out of the box the app listens to mouse movement only, and the built-in keys are turned off, not read. If you turn on **Alt+Tab**, key presses do pass through the app: it looks for Alt and Tab, hands everything else on and stores nothing. The code is in [`Sources/AltTab.swift`](Sources/AltTab.swift).
 - It is small enough to read over a coffee. Please do: [`Sources`](Sources).
 
 ## Good to know
 
-- **Tested on** one setup so far: an Apple silicon MacBook Pro with macOS 26.6, an external display and a Mac mini. It should run on macOS 13 and later, Intel included, but nobody has confirmed that yet. *Other Mac only* is the least tested mode, and nobody has tried *Swap Ctrl and Cmd* on a real keyboard yet. [Tell us how it went](https://github.com/Thominho/universal-self-control/issues).
+- **Tested on** one setup so far: an Apple silicon MacBook Pro with macOS 26.6, an external display and a Mac mini. Sound has only gone from the MacBook to the Mac mini. It should run on macOS 13 and later, Intel included, but nobody has confirmed that yet. *Other Mac only* is the least tested mode, and nobody has tried *Swap Ctrl and Cmd* on a real keyboard yet. [Tell us how it went](https://github.com/Thominho/universal-self-control/issues).
 - It uses private macOS functions for the trackpad, so a macOS update may break that mode. It also means it can't be in the App Store.
 
 <details>
@@ -113,6 +131,7 @@ It installs only a newer version of this app that is signed by the same develope
 
 - **The cursor still escapes.** Check that the side facing the other Mac is ticked under *Guarded edges*, and that the menu doesn't say *Not working yet: allow Accessibility*.
 - **Accessibility is on but nothing happens.** Remove the app from the list with the minus button, then pick the mode again.
+- **The other Mac is silent.** Turn up the volume on the Mac that sends, its volume keys still count. Then check that it is allowed under *System Settings → Privacy & Security → Screen & System Audio Recording*.
 - **The built-in keyboard didn't come back.** Lock the screen. If that doesn't help, restart: the setting doesn't survive it.
 - **See what it is doing:**
 

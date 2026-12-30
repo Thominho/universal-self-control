@@ -21,7 +21,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
   func applicationDidFinishLaunching(_ n: Notification) {
     if hasBuiltIn { startHelper() }
-    allowed = Fence.prepare(); Wheel.apply(); AltTab.apply(); CtrlCmd.start(); Updater.start()
+    allowed = Fence.prepare(); Wheel.apply(); AltTab.apply(); CtrlCmd.start(); SoundIn.shared.apply(); SoundOut.shared.apply(); Updater.start()
+    NSApp.mainMenu = SoundDialog.editMenu
     NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { _ in Fence.loadDisplays() }
     item.autosaveName = "main"; menu.delegate = self; item.menu = menu
     select(Mode.current == .solo && !hasBuiltIn ? .here : Mode.current)
@@ -83,6 +84,21 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
       m.addItem(.separator()); add(m, Text.altTab.localized)
       for t in AltTab.allCases { add(m, t.label.localized, #selector(pickAltTab), on: t == AltTab.chosen, value: t.rawValue) }
     }
+    submenu(Text.sound.localized) { m in
+      if SoundOut.isPossible {
+        add(m, Text.soundOn.localized)
+        add(m, Text.soundHere.localized, #selector(pickSound), on: SoundOut.chosen == nil)
+        for name in SoundOut.macs.keys.sorted() { add(m, name, #selector(pickSound), on: name == SoundOut.chosen, value: name) }
+        add(m, Text.soundElsewhere.localized, #selector(addMac))
+        let out = SoundOut.shared.state
+        if let problem: Text = out == .connecting ? .soundConnecting : out == .noAnswer ? .soundNoAnswer : out == .wrongCode ? .soundWrongCode : out == .failed ? .soundFailed : nil { add(m, problem.localized) }
+        if out == .notAllowed { add(m, Text.soundPermission.localized, #selector(openSoundSettings)) }
+        if !SoundOut.macs.isEmpty { add(m, Text.soundForget.localized, #selector(forgetMacs)) }
+        m.addItem(.separator())
+      }
+      add(m, Text.soundAllow.localized, #selector(toggleSoundIn), on: SoundIn.allowed)
+      if SoundIn.allowed { add(m, Text.soundCode.localized, #selector(showCode)); if SoundIn.shared.isPlaying { add(m, Text.soundIn.localized) } }
+    }
     submenu(Text.edges.localized) { m in for e in Edge.allCases { add(m, e.label.localized, #selector(toggleEdge), on: Fence.edges.contains(e), value: e.rawValue) } }
     submenu(Text.language.localized) { m in for l in Language.allCases { add(m, l.name, #selector(pickLanguage), on: l == .current, value: l.rawValue) } }
     add(menu, Text.openAtLogin.localized, #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
@@ -109,6 +125,15 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   @objc private func pickAltTab(_ s: NSMenuItem) {
     (s.representedObject as? String).flatMap(AltTab.init).map { AltTab.chosen = $0 }; AltTab.apply(); askIfNeeded()
   }
+  @objc private func pickSound(_ s: NSMenuItem) { SoundOut.chosen = s.representedObject as? String; SoundOut.shared.apply() }
+  @objc private func addMac() {
+    guard let (name, code) = SoundDialog.askForMac() else { return }
+    SoundOut.macs[name] = code; SoundOut.chosen = name; SoundOut.shared.apply()
+  }
+  @objc private func forgetMacs() { SoundOut.chosen = nil; SoundOut.macs = [:]; SoundOut.shared.apply() }
+  @objc private func toggleSoundIn() { SoundIn.allowed.toggle(); SoundIn.shared.apply(); if SoundIn.allowed { SoundDialog.showCode() } }
+  @objc private func showCode() { SoundDialog.showCode() }
+  @objc private func openSoundSettings() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!) }
   @objc private func toggleUpdates() { Updater.automatic.toggle(); if Updater.automatic { Updater.look() } }
   @objc private func updateNow() {
     Updater.look { result in

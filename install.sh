@@ -38,6 +38,7 @@ mkdir -p "$HOME/Applications"; rm -rf "$HOME/Applications/$NAME.app"; cp -R "$NE
 if [ -n "$LANG_CODE" ]; then defaults write "$ID" language "$LANG_CODE"; fi
 # macOS ties the permission of a home-made build to that exact build, so the old one is worthless.
 tccutil reset Accessibility "$ID" >/dev/null 2>&1 || true
+tccutil reset AudioCapture "$ID" >/dev/null 2>&1 || true
 open "$HOME/Applications/$NAME.app"
 say "Done. Look for the arrows in the menu bar and pick a mode." "Hotovo. V horní liště najdi šipky a vyber režim."
 say "The first time you pick \"This Mac only\", macOS asks for Accessibility." "Při prvním výběru „Jen tento Mac“ si macOS řekne o Zpřístupnění."

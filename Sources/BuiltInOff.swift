@@ -21,6 +21,18 @@ struct BuiltInGuard {
   mutating func reset() { armed = false }
 }
 
+/// Turning a keyboard off while one of its keys is down would leave that key "pressed" for good, so wait for it.
+/// But macOS itself sometimes believes in a key that nobody holds, for example when the cursor went to the other
+/// Mac before the key came up. A held key keeps repeating, a forgotten one is silent. Ctrl, Shift and the like
+/// and the mouse buttons never repeat, so those get ten seconds.
+enum Held {
+  static let modifiers = Set(54...63)
+  static func shouldWait(keys: Set<Int>, button: Bool, sinceKeyDown: Double, waited: Double) -> Bool {
+    if !keys.subtracting(modifiers).isEmpty && sinceKeyDown < 2.5 { return true }
+    return (button || !keys.isDisjoint(with: modifiers)) && waited < 10
+  }
+}
+
 enum KeyMap {
   typealias Pairs = [[String: NSNumber]]
   static let source = "HIDKeyboardModifierMappingSrc", target = "HIDKeyboardModifierMappingDst"
@@ -132,10 +144,15 @@ enum BuiltInHelper {
     shared = ids; sharedPresent = pointer; sharedKeyboard = keyboard
   }
   private static var locked: Bool { (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false }
-  /// Never cut in while something is held down, or it would stay "pressed".
-  private static var somethingHeld: Bool {
-    (0..<128).contains { $0 != 57 && CGEventSource.keyState(.hidSystemState, key: $0) }
-      || [CGMouseButton.left, .right, .center].contains { CGEventSource.buttonState(.hidSystemState, button: $0) }
+  private static var waitingSince: Double?
+  private static func somethingHeld(_ now: Double) -> Bool {
+    let keys = Set((0..<128).filter { $0 != 57 && CGEventSource.keyState(.hidSystemState, key: CGKeyCode($0)) })
+    let button = [CGMouseButton.left, .right, .center].contains { CGEventSource.buttonState(.hidSystemState, button: $0) }
+    guard !keys.isEmpty || button else { waitingSince = nil; return false }
+    if waitingSince == nil { waitingSince = now }
+    let wait = Held.shouldWait(keys: keys, button: button, sinceKeyDown: CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .keyDown), waited: now - waitingSince!)
+    if !wait { waitingSince = nil; log.notice("something looks held down but isn't, going on") }
+    return wait
   }
   private static func evaluate() {
     CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication)
@@ -145,7 +162,7 @@ enum BuiltInHelper {
     used = false
     let now = ProcessInfo.processInfo.systemUptime
     if block, !off {
-      if somethingHeld { used = true; return }
+      if somethingHeld(now) { used = true; return }
       BuiltIn.turnOff(); off = true; refreshed = now
     } else if !block, off {
       BuiltIn.turnOn(!solo ? "mode changed" : locked ? "screen locked" : !sharedPresent ? "shared devices gone" : "idle"); off = false

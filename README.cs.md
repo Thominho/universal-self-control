@@ -54,17 +54,34 @@ Máš druhý Mac nahoře nebo dole? Strany, které se mají hlídat, vybereš v 
 
 Aplikace je po instalaci anglicky. Češtinu zapneš v nabídce **Language**, nebo při sestavení přes `--lang cs`.
 
-## Jedna aplikace místo čtyř
+## Jedna aplikace místo pěti
 
-Klávesnice a myš k PC s sebou na Macu nesou pár dalších drobných otrav a na každou bývá zvláštní aplikace nebo skript. Tady jsou všechny v jedné nabídce. Dokud si něco nezapneš, je to vypnuté, takže si vyber jen to, co chceš:
+Stůl se dvěma Macy a klávesnicí k PC s sebou nese pár dalších drobných otrav a na každou bývá zvláštní aplikace nebo skript. Tady jsou všechny v jedné nabídce. Dokud si něco nezapneš, je to vypnuté, takže si vyber jen to, co chceš:
 
 | Volba | Co dělá |
 |---|---|
 | **Obrátit kolečko myši** | Kolečko má vlastní směr a trackpad posouvá dál přirozeně. Magic Mouse se posouvá jako trackpad, takže se nezmění. |
 | **Klávesnice → Prohodit Ctrl a Cmd** | Ctrl+C a Ctrl+V fungují tak, jak to znáš z PC. Zvlášť pro vestavěnou a sdílenou klávesnici, protože z druhého Macu můžou klávesy přicházet už prohozené. |
 | **Klávesnice → Alt+Tab** | Přepíná aplikace jako ⌘Tab, nebo otevře aplikaci [AltTab](https://alt-tab-macos.netlify.app), pokud ji používáš. |
+| **Zvuk → Jiný Mac…** | Přehrává zvuk tohoto Macu na druhém, takže [jedna sluchátka](#jedna-sluchátka-dva-macy) stačí pro oba. |
 
 Řešíš už něco z toho jinou aplikací? Nejdřív to v ní vypni, jinak se obě navzájem vyruší.
+
+## Jedna sluchátka, dva Macy
+
+Sluchátka máš v jednom Macu a chceš slyšet ten druhý. AirPlay to umí. Jenže jakmile Mac začne přijímat AirPlay, macOS ho vyhodí z Univerzálního ovládání a sdílená klávesnice a myš jsou pryč.
+
+Proto si aplikace posílá zvuk sama. Nainstaluj ji na oba Macy a pak:
+
+1. Na Macu **se sluchátky** zapni **Zvuk → Dovolit druhému Macu hrát tady**. Ukáže se párovací kód.
+2. Na tom **druhém** vyber **Zvuk → Jiný Mac…**, zvol první Mac a zadej kód. Až se macOS zeptá, povol **nahrávání zvuku systému** a **místní síť**.
+
+Dál už přepínáš jedním kliknutím ve stejné nabídce. Hodí se vědět:
+
+- Slyšíš oba Macy najednou a každý má dál svoje klávesy hlasitosti.
+- Když druhý Mac přestane odpovídat, zvuk se po deseti vteřinách vrátí na tenhle.
+- Zvuk má podle sítě zpoždění 0,1 až 0,3 vteřiny. Na hudbu to nevadí, u videí si ho můžeš všimnout a na hry se nehodí.
+- Mac, který zvuk posílá, potřebuje macOS 14.2 nebo novější.
 
 ## Co nebylo vidět na první pohled
 
@@ -101,13 +118,14 @@ Nainstaluje jen novější verzi téhle aplikace, kterou podepsal stejný vývoj
 
 ## Soukromí
 
-- **Jediný dotaz na GitHub, nic víc.** Aplikace se ho po spuštění a pak každých šest hodin zeptá, která verze je nejnovější. O tobě ani o tvém Macu nic neposílá, GitHub jen vidí tvou IP adresu, stejně jako když otevřeš jeho stránku. Když zrušíš **Aktualizace → Aktualizovat automaticky**, na síť nesahá vůbec. Žádná analytika.
+- **Jediný dotaz na GitHub, nic jiného na internet nejde.** Aplikace se ho po spuštění a pak každých šest hodin zeptá, která verze je nejnovější. O tobě ani o tvém Macu nic neposílá, GitHub jen vidí tvou IP adresu, stejně jako když otevřeš jeho stránku. Když zrušíš **Aktualizace → Aktualizovat automaticky**, na internet nesahá vůbec. Žádná analytika.
+- **Zvuk zůstává mezi tvými Macy.** Jen když si to zapneš, jde rovnou z jednoho na druhý po místní síti, zašifrovaný párovacím kódem. Nic se neukládá. macOS tomu říká *nahrávání*, protože jinak se ke zvuku dostat nejde.
 - **Nečte, co píšeš.** Po instalaci aplikace sleduje jen pohyb myši a klávesy MacBooku vypíná, nečte je. Když si zapneš **Alt+Tab**, stisky kláves přes aplikaci procházejí: hledá v nich Alt a Tab, všechno ostatní pošle dál a nic neukládá. Kód je v [`Sources/AltTab.swift`](Sources/AltTab.swift).
 - Kód přečteš u jedné kávy. A klidně to udělej: [`Sources`](Sources).
 
 ## Dobré vědět
 
-- **Vyzkoušené** je to zatím na jedné sestavě: MacBook Pro s čipem Apple a macOS 26.6, externí monitor a Mac mini. Mělo by to běžet na macOS 13 a novějším včetně Intelu, ale to ještě nikdo nepotvrdil. Nejméně vyzkoušený je režim *Jen druhý Mac* a *Prohodit Ctrl a Cmd* ještě nikdo nezkusil na skutečné klávesnici. [Napiš, jak to dopadlo](https://github.com/Thominho/universal-self-control/issues).
+- **Vyzkoušené** je to zatím na jedné sestavě: MacBook Pro s čipem Apple a macOS 26.6, externí monitor a Mac mini. Zvuk šel zatím jen z MacBooku na Mac mini. Mělo by to běžet na macOS 13 a novějším včetně Intelu, ale to ještě nikdo nepotvrdil. Nejméně vyzkoušený je režim *Jen druhý Mac* a *Prohodit Ctrl a Cmd* ještě nikdo nezkusil na skutečné klávesnici. [Napiš, jak to dopadlo](https://github.com/Thominho/universal-self-control/issues).
 - Na trackpad používá neveřejné funkce macOS, takže tenhle režim může aktualizace systému rozbít. Ze stejného důvodu nemůže být v App Storu.
 
 <details>
@@ -115,6 +133,7 @@ Nainstaluje jen novější verzi téhle aplikace, kterou podepsal stejný vývoj
 
 - **Kurzor pořád utíká.** Zkontroluj, že je v *Hlídané okraje* zaškrtnutá strana, kde je druhý Mac, a že v nabídce není *Zatím nefunguje: povolit Zpřístupnění*.
 - **Zpřístupnění je zapnuté, ale nic se neděje.** Odeber aplikaci ze seznamu tlačítkem minus a vyber režim znovu.
+- **Druhý Mac mlčí.** Přidej hlasitost na Macu, který zvuk posílá, jeho klávesy hlasitosti platí dál. Pak zkontroluj, že má aplikace povolení v *Nastavení systému → Soukromí a zabezpečení → Nahrávání obrazovky a zvuku systému*.
 - **Klávesnice MacBooku se nevrátila.** Zamkni obrazovku. Když to nepomůže, restartuj: nastavení restart nepřežije.
 - **Co aplikace zrovna dělá:**
 

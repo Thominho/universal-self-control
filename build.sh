@@ -26,7 +26,17 @@ cat >"$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>$(cat VERSION)</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>NSAudioCaptureUsageDescription</key><string>Plays this Mac's sound on your other Mac. Only when you pick it under Sound in the menu, and nothing is stored.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Finds your other Mac, so that one can play the sound of the other.</string>
+  <key>NSBonjourServices</key><array><string>_uselfcontrol._tcp</string></array>
 </dict></plist>
 PLIST
+# macOS shows its permission questions in the language of the system, not in the one from the menu.
+mkdir -p "$APP/Contents/Resources/en.lproj" "$APP/Contents/Resources/cs.lproj"
+cat >"$APP/Contents/Resources/cs.lproj/InfoPlist.strings" <<'STRINGS'
+"NSAudioCaptureUsageDescription" = "Hraje zvuk tohoto Macu na tvém druhém Macu. Jen když si to v nabídce Zvuk vybereš, a nic se neukládá.";
+"NSLocalNetworkUsageDescription" = "Najde tvůj druhý Mac, aby jeden mohl hrát zvuk toho druhého.";
+STRINGS
 codesign --force --sign - "$APP" 2>/dev/null
 "$EXE" --selftest >"$TMP/test.txt" || { cat "$TMP/test.txt"; exit 1; }

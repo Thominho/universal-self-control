@@ -12,7 +12,10 @@ enum Language: String, CaseIterable {
 
 enum Text: CaseIterable {
   case title, free, here, solo, away, builtInOff, builtInWaiting, emergency
-  case needsPermission, reverseWheel, keyboard, swapKeys, onBuiltIn, onShared, altTab, altTabOff, altTabCmd, altTabCtrl, edges, left, right, top, bottom, language, openAtLogin, updates, updateAuto, updateNow, upToDate, updated, updateFailed, cancel, quit
+  case needsPermission, reverseWheel, keyboard, swapKeys, onBuiltIn, onShared, altTab, altTabOff, altTabCmd, altTabCtrl, edges, left, right, top, bottom, language, openAtLogin
+  case sound, soundOn, soundHere, soundElsewhere, soundForget, soundAllow, soundCode, soundIn, soundConnecting, soundNoAnswer, soundWrongCode, soundPermission, soundFailed
+  case codeTitle, codeHelp, copy, newCode, addTitle, addHelp, searching, codeHint, connect, badCode
+  case updates, updateAuto, updateNow, upToDate, updated, updateFailed, cancel, quit
 
   func text(in language: Language) -> String {
     let (en, cs): (String, String)
@@ -42,6 +45,29 @@ enum Text: CaseIterable {
     case .bottom: (en, cs) = ("Bottom", "Dole")
     case .language: (en, cs) = ("Language", "Jazyk")
     case .openAtLogin: (en, cs) = ("Open at login", "Spouštět při přihlášení")
+    case .sound: (en, cs) = ("Sound", "Zvuk")
+    case .soundOn: (en, cs) = ("Play this Mac's sound on", "Kde hrát zvuk tohoto Macu")
+    case .soundHere: (en, cs) = ("This Mac", "Tento Mac")
+    case .soundElsewhere: (en, cs) = ("Another Mac…", "Jiný Mac…")
+    case .soundForget: (en, cs) = ("Forget paired Macs", "Zapomenout spárované Macy")
+    case .soundAllow: (en, cs) = ("Let my other Mac play here", "Dovolit druhému Macu hrát tady")
+    case .soundCode: (en, cs) = ("Pairing code…", "Párovací kód…")
+    case .soundIn: (en, cs) = ("Playing the other Mac's sound", "Hraje zvuk druhého Macu")
+    case .soundConnecting: (en, cs) = ("Connecting…", "Připojuju…")
+    case .soundNoAnswer: (en, cs) = ("No answer, playing here for now", "Neodpovídá, zatím se hraje tady")
+    case .soundWrongCode: (en, cs) = ("The pairing code doesn't match, add the Mac again", "Párovací kód nesedí, přidej Mac znovu")
+    case .soundPermission: (en, cs) = ("Not working yet: allow System Audio Recording…", "Zatím nefunguje: povolit nahrávání zvuku systému…")
+    case .soundFailed: (en, cs) = ("macOS didn't hand over the sound, playing here", "macOS zvuk nepředal, hraje se tady")
+    case .codeTitle: (en, cs) = ("Pairing code of this Mac", "Párovací kód tohoto Macu")
+    case .codeHelp: (en, cs) = ("On the other Mac pick Sound, Another Mac… and enter this code. Only a Mac that knows it can play here.", "Na druhém Macu vyber Zvuk, Jiný Mac… a zadej tenhle kód. Hrát tady může jen Mac, který ho zná.")
+    case .copy: (en, cs) = ("Copy", "Kopírovat")
+    case .newCode: (en, cs) = ("New code", "Nový kód")
+    case .addTitle: (en, cs) = ("Play this Mac's sound on another one", "Hrát zvuk tohoto Macu na jiném")
+    case .addHelp: (en, cs) = ("Turn on Sound, Let my other Mac play here in this app on that Mac first. The pairing code is in the same menu.", "Na tom druhém Macu nejdřív v téhle aplikaci zapni Zvuk, Dovolit druhému Macu hrát tady. Ve stejné nabídce je i párovací kód.")
+    case .searching: (en, cs) = ("Searching…", "Hledám…")
+    case .codeHint: (en, cs) = ("Pairing code", "Párovací kód")
+    case .connect: (en, cs) = ("Connect", "Připojit")
+    case .badCode: (en, cs) = ("That isn't a pairing code. It has 16 letters and digits.", "Tohle není párovací kód. Má 16 písmen a číslic.")
     case .updates: (en, cs) = ("Updates", "Aktualizace")
     case .updateAuto: (en, cs) = ("Update automatically", "Aktualizovat automaticky")
     case .updateNow: (en, cs) = ("Check now…", "Zkontrolovat teď…")

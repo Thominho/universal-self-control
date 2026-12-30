@@ -31,6 +31,11 @@ func selfTest() -> Never {
   check("a locked screen brings it back", block(used: true) && !block(locked: true, used: true) && !block())
   check("another mode brings it back", block(used: true) && !block(solo: false, used: true))
 
+  func wait(_ keys: Set<Int>, button: Bool = false, repeated: Double = 60, waited: Double = 0) -> Bool { Held.shouldWait(keys: keys, button: button, sinceKeyDown: repeated, waited: waited) }
+  check("a key that is really held is waited for", wait([48], repeated: 0.1, waited: 300))
+  check("a key that macOS only thinks is held is not", !wait([48]) && !wait([]))
+  check("Shift or a mouse button is waited for, but not forever", wait([56]) && wait([], button: true) && !wait([56], waited: 10) && !wait([], button: true, waited: 10))
+
   func scroll(_ unit: CGScrollEventUnit) -> CGEvent { CGEvent(scrollWheelEvent2Source: nil, units: unit, wheelCount: 2, wheel1: 3, wheel2: -2, wheel3: 0)! }
   func deltas(_ e: CGEvent) -> [Double] {
     [.scrollWheelEventDeltaAxis1, .scrollWheelEventPointDeltaAxis1, .scrollWheelEventFixedPtDeltaAxis1, .scrollWheelEventDeltaAxis2, .scrollWheelEventPointDeltaAxis2, .scrollWheelEventFixedPtDeltaAxis2].map { e.getDoubleValueField($0) }
@@ -60,6 +65,40 @@ func selfTest() -> Never {
   check("newer versions are recognized", Updater.isNewer("1.1.0", than: "1.0.0") && Updater.isNewer("1.10.0", than: "1.9.0") && Updater.isNewer("2.0.0", than: "1.9.9"))
   check("the same or an older version is not an update", !Updater.isNewer("1.1.0", than: "1.1.0") && !Updater.isNewer("1.0.9", than: "1.1.0"))
   check("only plain version tags are accepted", Updater.number(fromTag: "v1.2.3") == "1.2.3" && ["1.2.3", "v1", "v1.2.3-beta", "v1.2/../x", "latest", ""].allSatisfy { Updater.number(fromTag: $0) == nil })
+
+  let code = PairingCode.random()
+  check("a pairing code survives being read out and typed in", PairingCode.read(PairingCode.pretty(code).lowercased() + " ") == code && PairingCode.read("oil0-0000 0000-000z") == "011000000000000Z" && PairingCode.random() != code)
+  check("anything else is not a pairing code", ["", "1234", code + "0", String(code.dropLast()) + "U", String(code.dropLast()) + "é"].allSatisfy { PairingCode.read($0) == nil })
+  let two: [Int16] = [1, -2, 300, -400], sent = SoundLink.message(frames: 2, volume: 0.5, samples: two)
+  check("a sound message says how long and how loud it is", sent.count == 12 && SoundLink.header(sent.prefix(4)).map { $0.frames == 2 && abs($0.volume - 0.5) < 0.001 } == true)
+  check("nonsense from the network is refused", SoundLink.header(Data([1, 0, 0])) == nil && SoundLink.header(Data([0xFF, 0xFF, 0, 0])) == nil)
+
+  /// Plays a 1 kHz tone through the buffer, with one clock faster than the other. Returns what came out.
+  func through(seconds: Int, clock: Double = 1, volume: Float = 1, hiccup: ClosedRange<Double>? = nil) -> (out: [Float], buffer: SoundBuffer) {
+    let b = SoundBuffer(); var out: [Float] = [], n = 0, l = [Float](repeating: 0, count: 512), r = l, due = 0.0, held: [[Int16]] = []
+    for block in 0..<(seconds * 48000 / 512) {
+      due += 512 * clock
+      while Double(n + 480) <= due {
+        held.append((0..<480).flatMap { i -> [Int16] in let v = Int16(16000 * sin(Double(n + i) * 2 * .pi * 1000 / 48000)); return [v, v] }); n += 480
+      }
+      if hiccup?.contains(Double(block * 512) / 48000) != true { for h in held { b.write(h, frames: 480, volume: volume) }; held = [] }
+      b.read(&l, &r, frames: 512); out += l
+    }
+    return (out, b)
+  }
+  /// The largest jump between neighbours. A clean tone of this loudness never exceeds 0.065, a click does.
+  func jump(_ s: ArraySlice<Float>) -> Float { zip(s, s.dropFirst()).map { abs($0 - $1) }.max() ?? 0 }
+  func loudness(_ s: ArraySlice<Float>) -> Float { (s.reduce(0) { $0 + $1 * $1 } / Float(s.count)).squareRoot() }
+  let plain = through(seconds: 3), full = loudness(plain.out.suffix(48000))
+  check("sound comes out as it went in, a moment later", abs(full - 0.345) < 0.005 && plain.buffer.gaps == 0 && jump(plain.out.suffix(96000)) < 0.066)
+  check("it starts with silence, never with noise", plain.out.prefix(2048).allSatisfy { $0 == 0 })
+  for clock in [0.999, 1.001] {
+    let drift = through(seconds: 120, clock: clock)
+    check("two minutes with a clock off by \(clock > 1 ? "+" : "-")0.1 %: no gap, no click, no delay building up", drift.buffer.gaps == 0 && abs(drift.buffer.level - drift.buffer.target) < 600 && jump(drift.out.suffix(110 * 48000)) < 0.066)
+  }
+  let hiccup = through(seconds: 6, hiccup: 2.0...2.2)
+  check("after a network hiccup it goes on and leaves more room", hiccup.buffer.gaps == 1 && hiccup.buffer.target > SoundBuffer.start && jump(hiccup.out.suffix(96000)) < 0.066)
+  check("half the volume is half the volume", abs(loudness(through(seconds: 2, volume: 0.5).out.suffix(24000)) - full / 2) < 0.005)
 
   let keys = Set(KeyMap.nothing.compactMap { $0[KeyMap.source]?.intValue })
   check("letters, modifiers and Esc are mapped to nothing", [0x04, 0x29, 0xE0, 0xE3, 0xE7].allSatisfy { keys.contains(0x7_0000_0000 | $0) })

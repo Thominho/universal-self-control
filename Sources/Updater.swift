@@ -98,7 +98,8 @@ enum Updater {
   /// The built-in keyboard comes back for a few seconds during a restart, so wait until hands are off.
   private static func restart(now: Bool) {
     let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
-    guard now || idle > 30 else { DispatchQueue.main.asyncAfter(deadline: .now() + 10) { restart(now: false) }; return }
+    let sound = SoundOut.shared.state == .there || SoundIn.shared.isPlaying   // it would jump back to the speakers for a moment
+    guard now || idle > 30 && !sound else { DispatchQueue.main.asyncAfter(deadline: .now() + 10) { restart(now: false) }; return }
     run("/usr/bin/open", ["-n", Bundle.main.bundlePath]); exit(0)
   }
 }

@@ -15,6 +15,7 @@ if [ "$(defaults read "$ID" disabledUniversalControl 2>/dev/null || echo 0)" = 1
   launchctl kickstart -k "gui/$(id -u)/com.apple.ensemble" 2>/dev/null
 fi
 tccutil reset Accessibility "$ID" >/dev/null 2>&1
+tccutil reset AudioCapture "$ID" >/dev/null 2>&1
 for d in "$HOME/Applications" /Applications; do rm -rf "$d/$NAME.app"; done
 rm -f "$HOME/Library/Caches/$ID.lock"
 defaults delete "$ID" 2>/dev/null
