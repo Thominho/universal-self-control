@@ -131,6 +131,7 @@ It installs only a newer version of this app that is signed by the same develope
 
 - **The cursor still escapes.** Check that the side facing the other Mac is ticked under *Guarded edges*, and that the menu doesn't say *Not working yet: allow Accessibility*.
 - **Accessibility is on but nothing happens.** Remove the app from the list with the minus button, then pick the mode again.
+- **The shared mouse stutters.** Pick *Reconnect the Macs* in the menu of the Mac where it stutters. It turns Wi-Fi off and on, so the internet drops for a few seconds if you are on Wi-Fi. It happens after sleep: macOS sometimes brings the direct Wi-Fi link between the Macs up in a slower mode. Shared control uses that link even when both Macs are on a cable.
 - **The other Mac is silent.** Turn up the volume on the Mac that sends, its volume keys still count. Then check that it is allowed under *System Settings → Privacy & Security → Screen & System Audio Recording*.
 - **The built-in keyboard didn't come back.** Lock the screen. If that doesn't help, restart: the setting doesn't survive it.
 - **See what it is doing:**

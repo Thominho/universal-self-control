@@ -133,6 +133,7 @@ Nainstaluje jen novější verzi téhle aplikace, kterou podepsal stejný vývoj
 
 - **Kurzor pořád utíká.** Zkontroluj, že je v *Hlídané okraje* zaškrtnutá strana, kde je druhý Mac, a že v nabídce není *Zatím nefunguje: povolit Zpřístupnění*.
 - **Zpřístupnění je zapnuté, ale nic se neděje.** Odeber aplikaci ze seznamu tlačítkem minus a vyber režim znovu.
+- **Sdílená myš se seká.** Na Macu, kde se seká, vyber v nabídce *Obnovit spojení*. Vypne a zapne Wi-Fi, takže pokud jsi na Wi-Fi, internet na pár vteřin vypadne. Stává se to po probuzení: macOS někdy nahodí přímé Wi-Fi spojení mezi Macy v pomalejším režimu. Sdílené ovládání ho používá, i když jsou oba Macy na kabelu.
 - **Druhý Mac mlčí.** Přidej hlasitost na Macu, který zvuk posílá, jeho klávesy hlasitosti platí dál. Pak zkontroluj, že má aplikace povolení v *Nastavení systému → Soukromí a zabezpečení → Nahrávání obrazovky a zvuku systému*.
 - **Klávesnice MacBooku se nevrátila.** Zamkni obrazovku. Když to nepomůže, restartuj: nastavení restart nepřežije.
 - **Co aplikace zrovna dělá:**

@@ -11,7 +11,7 @@ enum Language: String, CaseIterable {
 }
 
 enum Text: CaseIterable {
-  case title, free, here, solo, away, builtInOff, builtInWaiting, emergency
+  case title, free, here, solo, away, builtInOff, builtInWaiting, emergency, reconnect, reconnecting, reconnectFailed
   case needsPermission, reverseWheel, keyboard, swapKeys, onBuiltIn, onShared, altTab, altTabOff, altTabCmd, altTabCtrl, edges, left, right, top, bottom, language, openAtLogin
   case sound, soundOn, soundHere, soundElsewhere, soundForget, soundAllow, soundCode, soundIn, soundConnecting, soundNoAnswer, soundWrongCode, soundPermission, soundFailed
   case codeTitle, codeHelp, copy, newCode, addTitle, addHelp, searching, codeHint, connect, badCode
@@ -28,6 +28,9 @@ enum Text: CaseIterable {
     case .builtInOff: (en, cs) = ("Built-in keyboard and trackpad: off", "Vestavěná klávesnice a trackpad: vypnuté")
     case .builtInWaiting: (en, cs) = ("Move the shared mouse to turn them off", "Vypnou se, až pohneš sdílenou myší")
     case .emergency: (en, cs) = ("Need them back? Lock the screen", "Potřebuješ je zpátky? Zamkni obrazovku")
+    case .reconnect: (en, cs) = ("Reconnect the Macs (restarts Wi-Fi)", "Obnovit spojení (restartuje Wi-Fi)")
+    case .reconnecting: (en, cs) = ("Reconnecting…", "Obnovuju spojení…")
+    case .reconnectFailed: (en, cs) = ("macOS didn't turn Wi-Fi off. Turn it off and on again in the menu bar yourself.", "macOS Wi-Fi nevypnul. Vypni ji a zase zapni nahoře v liště.")
     case .needsPermission: (en, cs) = ("Not working yet: allow Accessibility…", "Zatím nefunguje: povolit Zpřístupnění…")
     case .reverseWheel: (en, cs) = ("Reverse the mouse wheel", "Obrátit kolečko myši")
     case .keyboard: (en, cs) = ("Keyboard", "Klávesnice")

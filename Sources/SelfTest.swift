@@ -66,6 +66,19 @@ func selfTest() -> Never {
   check("the same or an older version is not an update", !Updater.isNewer("1.1.0", than: "1.1.0") && !Updater.isNewer("1.0.9", than: "1.1.0"))
   check("only plain version tags are accepted", Updater.number(fromTag: "v1.2.3") == "1.2.3" && ["1.2.3", "v1", "v1.2.3-beta", "v1.2/../x", "latest", ""].allSatisfy { Updater.number(fromTag: $0) == nil })
 
+  /// A stand-in for networksetup that writes down what it was asked for. Returns whether it worked, and the requests.
+  func restart(obeys: Bool) -> (Bool, [String]) {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), tool = folder.appendingPathComponent("tool").path
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let script = "#!/bin/sh\n[ $1 = -getairportpower ] && echo \"Wi-Fi Power ($2): \(obeys ? "Off" : "On")\" || echo \"$2 $3\" >>\"$0.log\"\n"
+    FileManager.default.createFile(atPath: tool, contents: Data(script.utf8), attributes: [.posixPermissions: 0o755])
+    let ok = Link.turnOffAndOn("en9", tool: tool, pause: 0)
+    return (ok, ((try? String(contentsOfFile: tool + ".log", encoding: .utf8)) ?? "").split(separator: "\n").map(String.init))
+  }
+  check("reconnecting turns Wi-Fi off and then on", restart(obeys: true) == (true, ["en9 off", "en9 on"]))
+  check("Wi-Fi that didn't go off is reported, and turned on anyway", restart(obeys: false) == (false, ["en9 off", "en9 on"]))
+
   let code = PairingCode.random()
   check("a pairing code survives being read out and typed in", PairingCode.read(PairingCode.pretty(code).lowercased() + " ") == code && PairingCode.read("oil0-0000 0000-000z") == "011000000000000Z" && PairingCode.random() != code)
   check("anything else is not a pairing code", ["", "1234", code + "0", String(code.dropLast()) + "U", String(code.dropLast()) + "é"].allSatisfy { PairingCode.read($0) == nil })

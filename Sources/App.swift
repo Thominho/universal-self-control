@@ -76,6 +76,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
       menu.addItem(.separator())
       add(menu, (BuiltIn.isOff ? Text.builtInOff : .builtInWaiting).localized); add(menu, Text.emergency.localized)
     }
+    if mode != .away && (Link.isRestarting || Link.canRestart) {
+      menu.addItem(.separator())
+      add(menu, (Link.isRestarting ? Text.reconnecting : .reconnect).localized, Link.isRestarting ? nil : #selector(reconnect))
+    }
     menu.addItem(.separator())
     add(menu, Text.reverseWheel.localized, #selector(toggleWheel), on: Wheel.reversed)
     submenu(Text.keyboard.localized) { m in
@@ -117,6 +121,13 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
   @objc private func toggleEdge(_ s: NSMenuItem) {
     guard let e = (s.representedObject as? String).flatMap(Edge.init) else { return }
     Fence.edges.formSymmetricDifference([e]); Edge.guarded = Fence.edges
+  }
+  @objc private func reconnect() {
+    Link.restart { ok in
+      guard !ok else { return }
+      let alert = NSAlert(); alert.messageText = Text.reconnectFailed.localized
+      NSApp.activate(ignoringOtherApps: true); alert.runModal()
+    }
   }
   @objc private func toggleWheel() {
     Wheel.reversed.toggle(); Wheel.apply(); askIfNeeded()
